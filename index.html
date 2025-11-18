@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>単語出力ツール - レイヤー対応</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        
+        .output-section {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        #output {
+            width: 100%;
+            min-height: 80px;
+            padding: 15px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            background-color: #fafafa;
+            box-sizing: border-box;
+            word-wrap: break-word;
+            margin-bottom: 10px;
+        }
+        
+        #copyButton {
+            padding: 10px 20px;
+            font-size: 14px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        #copyButton:hover {
+            background-color: #45a049;
+        }
+        
+        .input-section {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .layer {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: #fafafa;
+        }
+        
+        .layer.disabled {
+            opacity: 0.5;
+            background-color: #f0f0f0;
+        }
+        
+        .layer.disabled .layer-content {
+            display: none;
+        }
+        
+        .layer-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .layer-title-input {
+            flex: 1;
+            padding: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .layer-toggle-btn {
+            padding: 8px 15px;
+            font-size: 13px;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .layer-toggle-btn.disabled {
+            background-color: #999;
+        }
+        
+        .layer-delete-btn {
+            padding: 8px 15px;
+            font-size: 13px;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .layer-delete-btn:hover {
+            background-color: #da190b;
+        }
+        
+        .layer-content {
+            margin-left: 20px;
+        }
+        
+        .layer-content.hidden {
+            display: none;
+        }
+        
+        .word-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background-color: white;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .word-input {
+            flex: 1;
+            padding: 8px;
+            font-size: 14px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .strength-control {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .strength-btn {
+            width: 30px;
+            height: 30px;
+            font-size: 18px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .strength-btn:hover {
+            background-color: #0b7dda;
+        }
+        
+        .strength-value {
+            width: 50px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .toggle-btn {
+            padding: 8px 15px;
+            font-size: 13px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .invert-btn {
+            background-color: #ff9800;
+            color: white;
+        }
+        
+        .invert-btn.active {
+            background-color: #e68900;
+        }
+        
+        .enable-btn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .enable-btn.disabled {
+            background-color: #999;
+        }
+        
+        .add-word-btn {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        
+        .add-word-btn:hover {
+            background-color: #0b7dda;
+        }
+        
+        .add-layer-btn {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            background-color: #9C27B0;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        
+        .add-layer-btn:hover {
+            background-color: #7B1FA2;
+        }
+        
+        #addRootLayerButton {
+            width: 100%;
+            padding: 15px;
+            font-size: 16px;
+            background-color: #9C27B0;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        #addRootLayerButton:hover {
+            background-color: #7B1FA2;
+        }
+    </style>
+</head>
+<body>
+    <h1>単語出力ツール - レイヤー対応</h1>
+    
+    <div class="output-section">
+        <div id="output"></div>
+        <button id="copyButton">クリップボードにコピー</button>
+    </div>
+    
+    <div class="input-section">
+        <div id="layerList"></div>
+        <button id="addRootLayerButton">+ レイヤーを追加</button>
+    </div>
+
+    <script>
+        let layers = [];
+        let nextId = 0;
+        let deleteClicks = {}; // 削除ボタンのクリック回数を記録
+        let deleteTimers = {}; // タイムアウト管理
+        
+        // レイヤーを作成
+        function createLayer(parentId = null) {
+            const id = nextId++;
+            return {
+                id: id,
+                parentId: parentId,
+                title: 'レイヤー ' + (id + 1),
+                enabled: true,
+                words: [],
+                childLayers: []
+            };
+        }
+        
+        // 単語アイテムを作成
+        function createWordItem() {
+            return {
+                id: nextId++,
+                word: '',
+                strength: 1.0,
+                inverted: false,
+                enabled: true
+            };
+        }
+        
+        // レイヤーを追加
+        function addLayer(parentLayer = null) {
+            const newLayer = createLayer(parentLayer ? parentLayer.id : null);
+            
+            if (parentLayer) {
+                parentLayer.childLayers.push(newLayer);
+            } else {
+                layers.push(newLayer);
+            }
+            
+            render();
+            updateOutput();
+        }
+        
+        // レイヤーを削除
+        function deleteLayer(layer, parentLayer = null) {
+            const layerId = layer.id;
+            
+            // クリック回数を初期化または増加
+            if (!deleteClicks[layerId]) {
+                deleteClicks[layerId] = 0;
+            }
+            deleteClicks[layerId]++;
+            
+            // 既存のタイマーをクリア
+            if (deleteTimers[layerId]) {
+                clearTimeout(deleteTimers[layerId]);
+            }
+            
+            // 3回クリックで削除
+            if (deleteClicks[layerId] >= 3) {
+                if (parentLayer) {
+                    const index = parentLayer.childLayers.indexOf(layer);
+                    if (index > -1) {
+                        parentLayer.childLayers.splice(index, 1);
+                    }
+                } else {
+                    const index = layers.indexOf(layer);
+                    if (index > -1) {
+                        layers.splice(index, 1);
+                    }
+                }
+                
+                // クリックカウントをリセット
+                delete deleteClicks[layerId];
+                delete deleteTimers[layerId];
+                
+                render();
+                updateOutput();
+            } else {
+                // ボタンのテキストを更新
+                render();
+                
+                // 2秒後にクリック回数をリセット
+                deleteTimers[layerId] = setTimeout(() => {
+                    deleteClicks[layerId] = 0;
+                    render();
+                }, 2000);
+            }
+        }
+        
+        // 単語を追加
+        function addWord(layer) {
+            layer.words.push(createWordItem());
+            render();
+            updateOutput();
+        }
+        
+        // レイヤーを描画
+        function renderLayer(layer, container, parentLayer = null) {
+            const layerDiv = document.createElement('div');
+            layerDiv.className = 'layer' + (layer.enabled ? '' : ' disabled');
+            
+            // レイヤーヘッダー
+            const header = document.createElement('div');
+            header.className = 'layer-header';
+            
+            const titleInput = document.createElement('input');
+            titleInput.type = 'text';
+            titleInput.className = 'layer-title-input';
+            titleInput.value = layer.title;
+            titleInput.addEventListener('input', (e) => {
+                layer.title = e.target.value;
+            });
+            
+            const toggleBtn = document.createElement('button');
+            toggleBtn.className = 'layer-toggle-btn' + (layer.enabled ? '' : ' disabled');
+            toggleBtn.textContent = layer.enabled ? 'ON' : 'OFF';
+            toggleBtn.addEventListener('click', () => {
+                layer.enabled = !layer.enabled;
+                render();
+                updateOutput();
+            });
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'layer-delete-btn';
+            const clickCount = deleteClicks[layer.id] || 0;
+            if (clickCount === 0) {
+                deleteBtn.textContent = '削除';
+            } else if (clickCount === 1) {
+                deleteBtn.textContent = '削除(2回目)';
+            } else if (clickCount === 2) {
+                deleteBtn.textContent = '削除(3回目)';
+            }
+            deleteBtn.addEventListener('click', () => {
+                deleteLayer(layer, parentLayer);
+            });
+            
+            header.appendChild(titleInput);
+            header.appendChild(toggleBtn);
+            header.appendChild(deleteBtn);
+            
+            // レイヤーコンテンツ
+            const content = document.createElement('div');
+            content.className = 'layer-content' + (layer.enabled ? '' : ' hidden');
+            
+            // 単語リスト
+            layer.words.forEach(word => {
+                const wordDiv = renderWord(word, layer);
+                content.appendChild(wordDiv);
+            });
+            
+            // 単語追加ボタン
+            const addWordBtn = document.createElement('button');
+            addWordBtn.className = 'add-word-btn';
+            addWordBtn.textContent = '+ 単語を追加';
+            addWordBtn.addEventListener('click', () => addWord(layer));
+            content.appendChild(addWordBtn);
+            
+            // サブレイヤー
+            layer.childLayers.forEach(childLayer => {
+                renderLayer(childLayer, content, layer);
+            });
+            
+            // サブレイヤー追加ボタン
+            const addLayerBtn = document.createElement('button');
+            addLayerBtn.className = 'add-layer-btn';
+            addLayerBtn.textContent = '+ サブレイヤーを追加';
+            addLayerBtn.addEventListener('click', () => addLayer(layer));
+            content.appendChild(addLayerBtn);
+            
+            layerDiv.appendChild(header);
+            layerDiv.appendChild(content);
+            container.appendChild(layerDiv);
+        }
+        
+        // 単語を描画
+        function renderWord(word, layer) {
+            const div = document.createElement('div');
+            div.className = 'word-item';
+            
+            // 単語入力
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'word-input';
+            input.placeholder = '単語を入力';
+            input.value = word.word;
+            input.addEventListener('input', (e) => {
+                word.word = e.target.value;
+                updateOutput();
+            });
+            
+            // 強さコントロール
+            const strengthControl = document.createElement('div');
+            strengthControl.className = 'strength-control';
+            
+            const decreaseBtn = document.createElement('button');
+            decreaseBtn.className = 'strength-btn';
+            decreaseBtn.textContent = '-';
+            decreaseBtn.addEventListener('click', () => {
+                word.strength = Math.max(0, Math.round((word.strength - 0.1) * 10) / 10);
+                render();
+                updateOutput();
+            });
+            
+            const strengthValue = document.createElement('span');
+            strengthValue.className = 'strength-value';
+            strengthValue.textContent = word.strength.toFixed(1);
+            
+            const increaseBtn = document.createElement('button');
+            increaseBtn.className = 'strength-btn';
+            increaseBtn.textContent = '+';
+            increaseBtn.addEventListener('click', () => {
+                word.strength = Math.round((word.strength + 0.1) * 10) / 10;
+                render();
+                updateOutput();
+            });
+            
+            strengthControl.appendChild(decreaseBtn);
+            strengthControl.appendChild(strengthValue);
+            strengthControl.appendChild(increaseBtn);
+            
+            // 反転ボタン
+            const invertBtn = document.createElement('button');
+            invertBtn.className = 'toggle-btn invert-btn' + (word.inverted ? ' active' : '');
+            invertBtn.textContent = word.inverted ? '-反転' : '反転';
+            invertBtn.addEventListener('click', () => {
+                word.inverted = !word.inverted;
+                render();
+                updateOutput();
+            });
+            
+            // ON/OFFボタン
+            const enableBtn = document.createElement('button');
+            enableBtn.className = 'toggle-btn enable-btn' + (word.enabled ? '' : ' disabled');
+            enableBtn.textContent = word.enabled ? 'ON' : 'OFF';
+            enableBtn.addEventListener('click', () => {
+                word.enabled = !word.enabled;
+                render();
+                updateOutput();
+            });
+            
+            div.appendChild(input);
+            div.appendChild(strengthControl);
+            div.appendChild(invertBtn);
+            div.appendChild(enableBtn);
+            
+            return div;
+        }
+        
+        // 全体を描画
+        function render() {
+            const layerList = document.getElementById('layerList');
+            layerList.innerHTML = '';
+            
+            layers.forEach(layer => {
+                renderLayer(layer, layerList);
+            });
+        }
+        
+        // レイヤーが有効かチェック（親レイヤーも含めて）
+        function isLayerEffectivelyEnabled(layer, parentLayer = null) {
+            if (!layer.enabled) return false;
+            if (parentLayer) {
+                return isLayerEffectivelyEnabled(parentLayer);
+            }
+            return true;
+        }
+        
+        // レイヤーから単語を収集（再帰的）
+        function collectWords(layer, parentLayer = null) {
+            let results = [];
+            
+            // このレイヤーが有効な場合のみ処理
+            if (isLayerEffectivelyEnabled(layer, parentLayer)) {
+                // 単語を追加
+                layer.words.forEach(word => {
+                    if (word.enabled && word.word.trim() !== '') {
+                        const strength = word.inverted ? -word.strength : word.strength;
+                        if (strength === 1.0) {
+                            results.push(`${word.word},`);
+                        } else {
+                            results.push(`${strength.toFixed(1)}::${word.word},::,`);
+                        }
+                    }
+                });
+                
+                // サブレイヤーを処理
+                layer.childLayers.forEach(childLayer => {
+                    results = results.concat(collectWords(childLayer, layer));
+                });
+            }
+            
+            return results;
+        }
+        
+        // 出力を更新
+        function updateOutput() {
+            const output = document.getElementById('output');
+            let results = [];
+            
+            layers.forEach(layer => {
+                results = results.concat(collectWords(layer));
+            });
+            
+            output.textContent = results.join('');
+            
+            // データをローカルストレージに保存
+            saveToLocalStorage();
+        }
+        
+        // ローカルストレージに保存
+        function saveToLocalStorage() {
+            try {
+                const data = {
+                    layers: layers,
+                    nextId: nextId
+                };
+                localStorage.setItem('wordOutputToolData', JSON.stringify(data));
+            } catch (e) {
+                console.error('保存に失敗しました:', e);
+            }
+        }
+        
+        // ローカルストレージから読み込み
+        function loadFromLocalStorage() {
+            try {
+                const saved = localStorage.getItem('wordOutputToolData');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    layers = data.layers || [];
+                    nextId = data.nextId || 0;
+                    
+                    // データが読み込まれたら描画
+                    if (layers.length > 0) {
+                        render();
+                        updateOutput();
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.error('読み込みに失敗しました:', e);
+            }
+            return false;
+        }
+        
+        // ルートレイヤー追加ボタン
+        document.getElementById('addRootLayerButton').addEventListener('click', () => addLayer());
+        
+        // コピーボタン
+        document.getElementById('copyButton').addEventListener('click', () => {
+            const output = document.getElementById('output');
+            const text = output.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById('copyButton');
+                const originalText = btn.textContent;
+                btn.textContent = 'コピーしました!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            });
+        });
+        
+        // 初期化: ローカルストレージから読み込み、なければ初期レイヤーを追加
+        if (!loadFromLocalStorage()) {
+            addLayer();
+        }
+    </script>
+</body>
+</html>
